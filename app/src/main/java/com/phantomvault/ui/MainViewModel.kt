@@ -160,8 +160,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearTemp() {
         val before = TempFiles.size(ctx)
         TempFiles.clear(ctx)
+        BrowserCache.clear(ctx)
         refreshStorage()
-        toast("Temporary files cleared (${formatSize(before)}).")
+        toast("Temporary files and browser cache cleared (${formatSize(before)}).")
     }
 
     // ---- import / file operations ----
