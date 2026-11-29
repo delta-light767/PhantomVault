@@ -45,7 +45,7 @@ fun VaultAccessScreen(vm: MainViewModel, onCancel: () -> Unit, onUnlocked: () ->
         }
         promptStarted = true
         error = null
-        BiometricHelper.promptForVaultEntry(activity, "PHANTOM VAULT", "Verify with your device biometric") { result ->
+        BiometricHelper.promptForVaultEntry(activity, "Verify", "Authenticate to continue") { result ->
             when (result) {
                 is BioResult.Success -> { biometricPassed = true; error = null }
                 is BioResult.UseBackup -> { error = "Verification cancelled. Tap Retry to try again." }
@@ -55,7 +55,7 @@ fun VaultAccessScreen(vm: MainViewModel, onCancel: () -> Unit, onUnlocked: () ->
     }
 
     LaunchedEffect(Unit) {
-        // The user has just tapped OPEN PHANTOM VAULT; show the system prompt.
+        // Start the official system biometric prompt on launch.
         requestBiometric()
     }
 
@@ -75,13 +75,12 @@ fun VaultAccessScreen(vm: MainViewModel, onCancel: () -> Unit, onUnlocked: () ->
             error?.let { Text(it, color = Danger, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)) }
             Spacer(Modifier.height(20.dp))
             Button(onClick = { requestBiometric() }) { Text("RETRY BIOMETRIC") }
-            TextButton(onClick = onCancel) { Text("Back to CODING PLUS") }
         }
     } else {
         GestureCapture(
-            title = "PHANTOM VAULT",
-            hint = "Draw your existing dot-and-line gesture to continue.",
-            submitLabel = "OPEN VAULT",
+            title = "VERIFY",
+            hint = "Draw your saved gesture pattern.",
+            submitLabel = "CONTINUE",
             busy = busy,
             error = if (lockMs > 0) "Temporarily locked. Try again in ${formatCountdown(lockMs)}." else error,
             clearSignal = clearSignal,
