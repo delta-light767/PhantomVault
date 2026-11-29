@@ -78,8 +78,13 @@ object BrowserCache {
         runCatching {
             android.webkit.WebView(context).apply {
                 clearCache(true)
+                clearHistory()
+                clearFormData()
                 destroy()
             }
+            android.webkit.CookieManager.getInstance().removeAllCookies(null)
+            android.webkit.CookieManager.getInstance().flush()
+            android.webkit.WebStorage.getInstance().deleteAllData()
         }
     }
 }
