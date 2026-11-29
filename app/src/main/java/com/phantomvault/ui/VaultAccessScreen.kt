@@ -1,26 +1,25 @@
 package com.phantomvault.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.fragment.app.FragmentActivity
 import com.phantomvault.authentication.*
 import com.phantomvault.security.SessionManager
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
 
-/** Automatic system biometric verification, followed by the vault's existing gesture sequence. */
+/**
+ * Separate pattern page, shown only after the user taps the fingerprint control in CODING PLUS
+ * and the Android biometric prompt succeeds. No face scan or automatic prompt on app launch.
+ */
 @Composable
-fun VaultAccessScreen(vm: MainViewModel, onUnlocked: () -> Unit) {
+fun VaultAccessScreen(
+    vm: MainViewModel,
+    onUnlocked: () -> Unit,
+    onCancel: () -> Unit
+) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
@@ -30,55 +29,41 @@ fun VaultAccessScreen(vm: MainViewModel, onUnlocked: () -> Unit) {
     var clearSignal by remember { mutableIntStateOf(0) }
     var lockMs by remember { mutableLongStateOf(vm.auth.lockRemainingMs()) }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            lockMs = vm.auth.lockRemainingMs()
-            delay(500)
-        }
-    }
+    BackHandler { onCancel() }
 
-    fun requestBiometric() {
+    LaunchedEffect(Unit) {
         if (!BiometricHelper.isAvailable(context)) {
-            error = "No strong biometric is enrolled. Enrol a supported biometric in Android Settings, then try again."
-            return
-        }
-        error = null
-        BiometricHelper.promptForVaultEntry(activity, "Verify", "Authenticate to continue") { result ->
-            when (result) {
-                is BioResult.Success -> { biometricPassed = true; error = null }
-                is BioResult.UseBackup -> { error = "Verification cancelled. Tap Retry to try again." }
-                is BioResult.Error -> { error = result.message }
+            error = "No supported strong biometric is enrolled. Set one up in Android Settings."
+            onCancel()
+        } else {
+            BiometricHelper.promptForVaultEntry(activity, "Fingerprint verification", "Touch your enrolled biometric sensor") { result ->
+                when (result) {
+                    is BioResult.Success -> {
+                        biometricPassed = true
+                        error = null
+                    }
+                    is BioResult.UseBackup -> onCancel()
+                    is BioResult.Error -> {
+                        error = result.message
+                        onCancel()
+                    }
+                }
             }
         }
     }
 
     LaunchedEffect(Unit) {
-        // Start the official system biometric prompt on launch.
-        requestBiometric()
+        while (true) {
+            lockMs = vm.auth.lockRemainingMs()
+            kotlinx.coroutines.delay(500)
+        }
     }
 
-    if (!biometricPassed) {
-        Column(
-            Modifier.fillMaxSize().systemBarsPadding().padding(28.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(Icons.Filled.Fingerprint, null, tint = Cyan, modifier = Modifier.size(84.dp))
-            Spacer(Modifier.height(16.dp))
-            Text("BIOMETRIC VERIFICATION", color = TextPrimary, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            Text(
-                "Complete the Android biometric prompt. Your existing gesture pattern comes next.",
-                color = TextMuted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp)
-            )
-            error?.let { Text(it, color = Danger, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)) }
-            Spacer(Modifier.height(20.dp))
-            Button(onClick = { requestBiometric() }) { Text("RETRY BIOMETRIC") }
-        }
-    } else {
+    if (biometricPassed) {
         GestureCapture(
-            title = "VERIFY",
-            hint = "Draw your saved gesture pattern.",
-            submitLabel = "CONTINUE",
+            title = "PHANTOM VAULT",
+            hint = "Tap anywhere for 0; press and hold anywhere for 1. Position, direction and orientation do not matter.",
+            submitLabel = "UNLOCK",
             busy = busy,
             error = if (lockMs > 0) "Temporarily locked. Try again in ${formatCountdown(lockMs)}." else error,
             clearSignal = clearSignal,
@@ -97,7 +82,7 @@ fun VaultAccessScreen(vm: MainViewModel, onUnlocked: () -> Unit) {
                                 onUnlocked()
                             }
                             is AuthResult.Wrong -> {
-                                error = "Incorrect gesture. ${result.attemptsLeft} attempt(s) left."
+                                error = "Incorrect code. ${result.attemptsLeft} attempt(s) left."
                                 clearSignal++
                             }
                             is AuthResult.Locked -> {
@@ -108,7 +93,10 @@ fun VaultAccessScreen(vm: MainViewModel, onUnlocked: () -> Unit) {
                         }
                     }
                 }
-            },
+            }
         )
+    } else {
+        // The OS biometric prompt is the only biometric UI. No duplicate in-app instruction page.
+        Box(Modifier.fillMaxSize())
     }
 }
