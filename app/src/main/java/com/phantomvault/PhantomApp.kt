@@ -8,5 +8,6 @@ class PhantomApp : Application() {
         super.onCreate()
         // Remove any plaintext leftovers from a previous crash or kill.
         TempFiles.clear(this)
+        BrowserCache.clear(this)
     }
 }
