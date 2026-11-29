@@ -82,7 +82,7 @@ fun GesturePad(modifier: Modifier = Modifier, resetKey: Int, onTokens: (List<Str
                     }
                     touching = false
                     val d = pos - start
-                    latest(tokenizer.process(RawGesture(downTime, upTime, d.x, d.y, path, turn, maxPtr)))
+                    latest(tokenizer.process(RawGesture(downTime, upTime, d.x, d.y, path, turn, maxPtr), viewConfiguration.touchSlop))
                     trail = emptyList()
                 }
             }
@@ -187,7 +187,7 @@ fun SetupScreen(vm: MainViewModel) {
 
         1 -> GestureCapture(
             title = "Create your gesture",
-            hint = "Tap anywhere for 0; press and hold anywhere for 1. Position, direction, screen orientation and drawing path do not matter. Example: tap → hold → hold → tap = 0110. Use at least ${AuthRepository.MIN_STEPS} presses.",
+            hint = "Tap once to make a dot (0). Drag once to draw a line (1), in any direction and any length. Example: dot → line → line → dot = 0110. Use at least ${AuthRepository.MIN_STEPS} gestures.",
             submitLabel = "Continue", busy = false, error = error, clearSignal = clear,
             onSubmit = { t ->
                 val problem = vm.auth.validateGesture(t)
@@ -382,7 +382,7 @@ fun UnlockScreen(vm: MainViewModel) {
         }
 
         Phase.NEW_GESTURE -> GestureCapture(
-            title = "New gesture", hint = "Create a new gesture sequence (minimum ${AuthRepository.MIN_STEPS} steps).",
+            title = "New gesture", hint = "Create a dot/line sequence (minimum ${AuthRepository.MIN_STEPS} gestures).",
             submitLabel = "Continue", busy = false, error = error, clearSignal = clear,
             onSubmit = { t ->
                 val problem = vm.auth.validateGesture(t)
@@ -439,7 +439,7 @@ fun ChangeGestureScreen(vm: MainViewModel, onDone: () -> Unit) {
                 footer = { TextButton(onClick = onDone) { Text("Cancel") } }
             )
             1 -> GestureCapture(
-                title = "New gesture", hint = "Create a new sequence (minimum ${AuthRepository.MIN_STEPS} steps).",
+                title = "New gesture", hint = "Create a dot/line sequence (minimum ${AuthRepository.MIN_STEPS} gestures).",
                 submitLabel = "Continue", busy = false, error = error, clearSignal = clear,
                 onSubmit = { t ->
                     val p = vm.auth.validateGesture(t)
