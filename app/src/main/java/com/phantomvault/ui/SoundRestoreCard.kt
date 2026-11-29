@@ -24,8 +24,8 @@ fun SoundRestoreCard() {
             Icon(Icons.Filled.VolumeUp, null, tint = Cyan)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("Restore media volume when vault locks", color = TextPrimary)
-                Text("Captures the current media level at each vault unlock, then restores it on lock. Media only—not ringtone, alarm or notifications.", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                Text("Mute media while vault is open; restore previous level on lock", color = TextPrimary)
+                Text("Saves the phone's current media level, sets media volume to zero while unlocked, then restores that exact level when the vault locks. Media only—not ringtone, alarm or notifications.", color = TextMuted, style = MaterialTheme.typography.bodySmall)
             }
             Switch(checked = enabled, onCheckedChange = {
                 if (it && !hasSaved) {
@@ -42,7 +42,7 @@ fun SoundRestoreCard() {
             hasSaved = true
         }) { Text("Save current media volume (" + audio.getStreamVolume(AudioManager.STREAM_MUSIC) + "/" + audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) + ")") }
         Text(
-            if (hasSaved) "The media level is captured at unlock and restored on lock while this switch is enabled."
+            if (hasSaved) "The previous media level is restored when the vault locks. If Android stops the app unexpectedly, it is recovered the next time CODING PLUS starts."
             else "No media-volume profile saved yet.",
             color = TextMuted, style = MaterialTheme.typography.bodySmall
         )
