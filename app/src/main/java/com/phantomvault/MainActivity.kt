@@ -23,6 +23,11 @@ class MainActivity : FragmentActivity() {
         setContent { PhantomTheme { AppRoot() } }
     }
 
+    override fun onPause() {
+        super.onPause()
+        SessionManager.onBackground(applicationContext)
+    }
+
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) SessionManager.onStop(applicationContext)
