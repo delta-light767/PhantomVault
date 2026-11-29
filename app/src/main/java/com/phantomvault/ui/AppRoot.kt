@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.phantomvault.security.SessionManager
+import com.phantomvault.security.SoundProfile
 import com.phantomvault.vault.VaultFile
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -49,7 +50,12 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
     val snack = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) { vm.messages.collect { snack.showSnackbar(it) } }
-    LaunchedEffect(unlocked) { if (unlocked) vaultAuthenticationRequested = false }
+    LaunchedEffect(unlocked) {
+        if (unlocked) {
+            vaultAuthenticationRequested = false
+            if (SoundProfile.isEnabled(ctx)) SoundProfile.saveCurrent(ctx)
+        }
+    }
     LaunchedEffect(unlocked, vm.autoLockMs) {
         while (unlocked) {
             delay(1000)
@@ -81,7 +87,7 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
                 backupLauncher.launch("phantomvault-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".pvbackup")
             },
             pickRestore = { SessionManager.beginExternalUi(); restoreLauncher.launch(arrayOf("*/*")) },
-            startIntent = { i -> SessionManager.beginExternalUi(); ctx.startActivity(i) }
+            startIntent = { i -> ctx.startActivity(i) }
         )
     }
 
