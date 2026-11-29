@@ -20,6 +20,7 @@ import com.phantomvault.authentication.AuthRepository
 import com.phantomvault.database.VaultDatabase
 import com.phantomvault.gallery.DocPreview
 import com.phantomvault.gallery.ThumbnailLoader
+import com.phantomvault.security.BrowserCache
 import com.phantomvault.security.SessionManager
 import com.phantomvault.security.TempFiles
 import com.phantomvault.settings.AppSettings
