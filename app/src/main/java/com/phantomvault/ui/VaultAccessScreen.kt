@@ -18,14 +18,13 @@ import com.phantomvault.security.SessionManager
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 
-/** Explicitly user-started biometric verification, followed by the vault's existing gesture sequence. */
+/** Automatic system biometric verification, followed by the vault's existing gesture sequence. */
 @Composable
-fun VaultAccessScreen(vm: MainViewModel, onCancel: () -> Unit, onUnlocked: () -> Unit) {
+fun VaultAccessScreen(vm: MainViewModel, onUnlocked: () -> Unit) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
     var biometricPassed by remember { mutableStateOf(false) }
-    var promptStarted by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var clearSignal by remember { mutableIntStateOf(0) }
@@ -43,13 +42,12 @@ fun VaultAccessScreen(vm: MainViewModel, onCancel: () -> Unit, onUnlocked: () ->
             error = "No strong biometric is enrolled. Enrol a supported biometric in Android Settings, then try again."
             return
         }
-        promptStarted = true
         error = null
         BiometricHelper.promptForVaultEntry(activity, "Verify", "Authenticate to continue") { result ->
             when (result) {
                 is BioResult.Success -> { biometricPassed = true; error = null }
                 is BioResult.UseBackup -> { error = "Verification cancelled. Tap Retry to try again." }
-                is BioResult.Error -> { error = result.message; promptStarted = false }
+                is BioResult.Error -> { error = result.message }
             }
         }
     }
@@ -111,9 +109,6 @@ fun VaultAccessScreen(vm: MainViewModel, onCancel: () -> Unit, onUnlocked: () ->
                     }
                 }
             },
-            footer = {
-                TextButton(onClick = onCancel) { Text("Cancel") }
-            }
         )
     }
 }
