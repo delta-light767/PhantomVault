@@ -87,7 +87,7 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
     CyberBackground {
         when {
             !vm.setUp -> SetupScreen(vm)
-            unlocked -> UnlockedHost(vm, actions)
+            unlocked -> UnlockedHost(vm, actions) { vaultAuthenticationRequested = true }
             vaultAuthenticationRequested -> VaultAccessScreen(
                 vm,
                 onUnlocked = { vaultAuthenticationRequested = false },
@@ -104,7 +104,7 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
 }
 
 @Composable
-private fun UnlockedHost(vm: MainViewModel, actions: UiActions) {
+private fun UnlockedHost(vm: MainViewModel, actions: UiActions, onFingerprintTap: () -> Unit) {
     val ctx = LocalContext.current
     val tabs = listOf(
         "CODING+" to Icons.Filled.Code,
@@ -141,8 +141,8 @@ private fun UnlockedHost(vm: MainViewModel, actions: UiActions) {
                 Icon(Icons.Filled.Security, null, tint = Cyan, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(10.dp))
                 Text("PHANTOM VAULT", style = MaterialTheme.typography.titleMedium, color = TextPrimary, modifier = Modifier.weight(1f))
-                IconButton(onClick = { SessionManager.lock(ctx) }) {
-                    Icon(Icons.Filled.Lock, contentDescription = "Lock now", tint = Cyan)
+                IconButton(onClick = { SessionManager.lock(ctx); onFingerprintTap() }) {
+                    Icon(Icons.Filled.Fingerprint, contentDescription = "Authenticate again", tint = Cyan)
                 }
             }
         },
