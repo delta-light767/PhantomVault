@@ -12,7 +12,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         applicationId = "com.phantomvault"
         minSdk = 26
         targetSdk = 35
