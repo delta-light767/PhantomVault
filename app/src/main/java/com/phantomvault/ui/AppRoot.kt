@@ -166,7 +166,7 @@ private fun UnlockedHost(vm: MainViewModel, actions: UiActions, onFingerprintTap
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (vm.tab) {
-                TAB_CODING_PLUS -> CodingPlusScreen()
+                TAB_CODING_PLUS -> CodingPlusScreen(onFingerprintTap = { SessionManager.lock(ctx); onFingerprintTap() })
                 TAB_HOME -> HomeScreen(vm, actions)
                 TAB_FILES -> FilesScreen(vm, actions)
                 TAB_GALLERY -> GalleryScreen(vm, actions)
