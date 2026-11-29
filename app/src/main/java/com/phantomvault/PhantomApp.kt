@@ -1,6 +1,7 @@
 package com.phantomvault
 
 import android.app.Application
+import com.phantomvault.security.BrowserCache
 import com.phantomvault.security.TempFiles
 
 class PhantomApp : Application() {
