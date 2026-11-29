@@ -164,7 +164,7 @@ fun SetupScreen(vm: MainViewModel) {
 
     fun finish() {
         vm.setUp = true
-        SessionManager.unlock()
+        SessionManager.lock(ctx)
     }
 
     when (step) {
