@@ -37,6 +37,11 @@ object SessionManager {
     /** Call right before launching a system picker / installer so a short trip outside the app does not force a lock. */
     fun beginExternalUi() { externalUiPending = true }
 
+    /** Locks immediately when the activity loses foreground, except for a system picker we explicitly opened. */
+    fun onBackground(context: Context) {
+        if (_unlocked.value && !externalUiPending) lock(context)
+    }
+
     fun onStop(context: Context) {
         if (!_unlocked.value) return
         if (externalUiPending) backgroundedAt = SystemClock.elapsedRealtime() else lock(context)
