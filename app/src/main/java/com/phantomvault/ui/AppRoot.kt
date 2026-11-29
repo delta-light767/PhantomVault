@@ -88,7 +88,7 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
             !vm.setUp -> SetupScreen(vm)
             !unlocked -> Box(Modifier.fillMaxSize()) {
                 CodingPlusScreen()
-                VaultAccessScreen(vm, onCancel = { }, onUnlocked = { })
+                VaultAccessScreen(vm, onUnlocked = { })
             }
             else -> UnlockedHost(vm, actions)
         }
