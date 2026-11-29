@@ -82,7 +82,7 @@ fun GesturePad(modifier: Modifier = Modifier, resetKey: Int, onTokens: (List<Str
                     }
                     touching = false
                     val d = pos - start
-                    latest(tokenizer.process(RawGesture(downTime, upTime, d.x, d.y, path, turn, maxPtr), viewConfiguration.touchSlop))
+                    latest(tokenizer.process(RawGesture(downTime, upTime, d.x, d.y, path, turn, maxPtr), 2.dp.toPx()))
                     trail = emptyList()
                 }
             }
