@@ -49,6 +49,7 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
     val snack = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) { vm.messages.collect { snack.showSnackbar(it) } }
+    LaunchedEffect(unlocked) { if (unlocked) vaultAuthenticationRequested = false }
     LaunchedEffect(unlocked, vm.autoLockMs) {
         while (unlocked) {
             delay(1000)
