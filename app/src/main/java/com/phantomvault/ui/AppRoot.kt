@@ -45,6 +45,7 @@ class UiActions(
 fun AppRoot(vm: MainViewModel = viewModel()) {
     val ctx = LocalContext.current
     val unlocked by SessionManager.unlocked.collectAsStateWithLifecycle()
+    var vaultAuthenticationRequested by remember { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) { vm.messages.collect { snack.showSnackbar(it) } }
@@ -86,11 +87,13 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
     CyberBackground {
         when {
             !vm.setUp -> SetupScreen(vm)
-            !unlocked -> Box(Modifier.fillMaxSize()) {
-                CodingPlusScreen()
-                VaultAccessScreen(vm, onUnlocked = { })
-            }
-            else -> UnlockedHost(vm, actions)
+            unlocked -> UnlockedHost(vm, actions)
+            vaultAuthenticationRequested -> VaultAccessScreen(
+                vm,
+                onUnlocked = { vaultAuthenticationRequested = false },
+                onCancel = { vaultAuthenticationRequested = false }
+            )
+            else -> CodingPlusScreen(onFingerprintTap = { vaultAuthenticationRequested = true })
         }
         SnackbarHost(
             snack,
