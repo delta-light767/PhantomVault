@@ -86,8 +86,8 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
 
     CyberBackground {
         when {
-            !vm.setUp -> SetupScreen(vm)
             unlocked -> UnlockedHost(vm, actions) { vaultAuthenticationRequested = true }
+            vaultAuthenticationRequested && !vm.setUp -> SetupScreen(vm)
             vaultAuthenticationRequested -> VaultAccessScreen(
                 vm,
                 onUnlocked = { vaultAuthenticationRequested = false },
