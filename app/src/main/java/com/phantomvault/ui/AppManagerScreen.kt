@@ -55,8 +55,8 @@ private fun VaultApks(vm: MainViewModel, actions: UiActions) {
         item {
             GlassCard {
                 Text(
-                    "APKs are stored encrypted. To install, an APK is decrypted to a private temporary file, validated, then handed to Android's " +
-                        "official installer — you always confirm on the system screen. Apps do not run inside Phantom Vault.",
+                    "Imported APKs remain encrypted inside this vault and do not appear in Android's Installed apps list. " +
+                        "Android cannot run an arbitrary APK inside this app; choosing Install on Android installs it as a normal device app after system confirmation.",
                     color = TextMuted, style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(10.dp))
@@ -82,7 +82,7 @@ private fun VaultApks(vm: MainViewModel, actions: UiActions) {
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Button(onClick = { vm.prepareInstall(f) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Install") }
+                    Button(onClick = { vm.prepareInstall(f) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Install on Android") }
                     IconButton(onClick = { deleting = f }) { Icon(Icons.Filled.Delete, "Delete", tint = TextMuted) }
                 }
             }
