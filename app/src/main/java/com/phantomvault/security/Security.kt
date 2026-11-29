@@ -30,6 +30,7 @@ object SessionManager {
         externalUiPending = false
         backgroundedAt = 0L
         TempFiles.clear(context)
+        runCatching { SoundProfile.restore(context) }
     }
 
     /** Call right before launching a system picker / installer so a short trip outside the app does not force a lock. */
