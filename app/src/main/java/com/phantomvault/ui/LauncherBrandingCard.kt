@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.phantomvault.MainActivity
+import com.phantomvault.security.SessionManager
 import java.io.File
 import java.io.FileOutputStream
 
@@ -71,7 +72,7 @@ fun LauncherBrandingCard() {
             }
         }
         Spacer(Modifier.height(10.dp))
-        OutlinedButton(onClick = { picker.launch(arrayOf("image/*")) }) {
+        OutlinedButton(onClick = { SessionManager.beginExternalUi(); picker.launch(arrayOf("image/*")) }) {
             Icon(Icons.Filled.Image, null)
             Spacer(Modifier.width(8.dp))
             Text("Choose image")
