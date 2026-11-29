@@ -171,7 +171,7 @@ private fun UnlockedHost(vm: MainViewModel, actions: UiActions, onFingerprintTap
                 TAB_FILES -> FilesScreen(vm, actions)
                 TAB_GALLERY -> GalleryScreen(vm, actions)
                 TAB_APPS -> AppManagerScreen(vm, actions)
-                TAB_BROWSER -> BrowserScreen()
+                TAB_BROWSER -> BrowserScreen(actions)
                 else -> SettingsScreen(vm, actions)
             }
         }
