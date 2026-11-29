@@ -284,7 +284,7 @@ fun SettingsScreen(vm: MainViewModel, actions: UiActions) {
                 Text("Phantom Vault 1.0.0", color = TextPrimary)
 
                 Text(
-                    "Offline encrypted file vault, private media viewer and APK manager.",
+                    "On-device encrypted vault, Python workspace, browser, private media viewer and APK manager.",
                     color = TextMuted,
                     style = MaterialTheme.typography.bodySmall
                 )
