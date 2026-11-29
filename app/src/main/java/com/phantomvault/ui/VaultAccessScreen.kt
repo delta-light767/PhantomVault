@@ -16,6 +16,7 @@ import androidx.fragment.app.FragmentActivity
 import com.phantomvault.authentication.*
 import com.phantomvault.security.SessionManager
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /** Explicitly user-started biometric verification, followed by the vault's existing gesture sequence. */
 @Composable
