@@ -264,13 +264,17 @@ fun SettingsScreen(vm: MainViewModel, actions: UiActions) {
                     "• Failed attempts trigger growing lock-outs (30 s, 1 min, 2 min … up to 1 h).\n" +
                     "• The vault locks when the app leaves the foreground, on idle timeout, or manually.\n" +
                     "• Screenshots and recent-apps previews are blocked. The app writes nothing to logs.\n" +
-                    "• No network access, no cloud sync, excluded from Android backup.\n" +
+                    "• Vault files stay local. The built-in browser uses internet for websites and downloads; there is no cloud sync, and vault data is excluded from Android backup.\n" +
                     "• The app never writes to the clipboard, and password fields block copying.",
                     color = TextMuted,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
         }
+
+        item { SoundRestoreCard() }
+
+        item { LauncherBrandingCard() }
 
         // ABOUT
         item {
@@ -280,7 +284,7 @@ fun SettingsScreen(vm: MainViewModel, actions: UiActions) {
                 Text("Phantom Vault 1.0.0", color = TextPrimary)
 
                 Text(
-                    "Offline encrypted file vault, private media viewer and APK manager.",
+                    "On-device encrypted vault, Python workspace, browser, private media viewer and APK manager.",
                     color = TextMuted,
                     style = MaterialTheme.typography.bodySmall
                 )

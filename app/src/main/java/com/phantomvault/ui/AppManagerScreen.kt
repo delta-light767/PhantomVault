@@ -52,11 +52,12 @@ private fun VaultApks(vm: MainViewModel, actions: UiActions) {
     LazyColumn(
         Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item { PrivateSpaceSetupCard() }
         item {
             GlassCard {
                 Text(
-                    "APKs are stored encrypted. To install, an APK is decrypted to a private temporary file, validated, then handed to Android's " +
-                        "official installer — you always confirm on the system screen. Apps do not run inside Phantom Vault.",
+                    "Imported APKs remain encrypted inside this vault and do not appear in Android's Installed apps list. " +
+                        "The Android private-profile setup above creates a separate work profile. The current APK install action below installs into the normal phone profile; it does not silently place APKs in the work profile.",
                     color = TextMuted, style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(10.dp))
@@ -82,14 +83,14 @@ private fun VaultApks(vm: MainViewModel, actions: UiActions) {
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Button(onClick = { vm.prepareInstall(f) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Install") }
+                    Button(onClick = { vm.prepareInstall(f) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Install on Android") }
                     IconButton(onClick = { deleting = f }) { Icon(Icons.Filled.Delete, "Delete", tint = TextMuted) }
                 }
             }
         }
     }
     deleting?.let { f ->
-        ConfirmDialog("Delete APK?", "\"${f.name}\" will be removed from the vault.", "Delete", { deleting = null }) {
+        ConfirmDialog("Delete APK?", "\" ${f.name}\" will be removed from the vault.", "Delete", { deleting = null }) {
             vm.deleteFile(f); deleting = null
         }
     }

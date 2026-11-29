@@ -30,10 +30,17 @@ object SessionManager {
         externalUiPending = false
         backgroundedAt = 0L
         TempFiles.clear(context)
+        BrowserCache.clear(context)
+        runCatching { SoundProfile.restore(context) }
     }
 
     /** Call right before launching a system picker / installer so a short trip outside the app does not force a lock. */
     fun beginExternalUi() { externalUiPending = true }
+
+    /** Locks immediately when the activity loses foreground, except for a system picker we explicitly opened. */
+    fun onBackground(context: Context) {
+        if (_unlocked.value && !externalUiPending) lock(context)
+    }
 
     fun onStop(context: Context) {
         if (!_unlocked.value) return
@@ -67,4 +74,22 @@ object TempFiles {
     }
 
     fun size(ctx: Context): Long = dir(ctx).listFiles()?.sumOf { it.length() } ?: 0L
+}
+
+
+/** Clears WebView's cached page resources without deleting saved downloads or sign-in cookies. */
+object BrowserCache {
+    fun clear(context: Context) {
+        runCatching {
+            android.webkit.WebView(context).apply {
+                clearCache(true)
+                clearHistory()
+                clearFormData()
+                destroy()
+            }
+            android.webkit.CookieManager.getInstance().removeAllCookies(null)
+            android.webkit.CookieManager.getInstance().flush()
+            android.webkit.WebStorage.getInstance().deleteAllData()
+        }
+    }
 }

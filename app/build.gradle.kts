@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
+    id("com.chaquo.python")
 }
 
 val releaseKeystore: String? = System.getenv("PV_KEYSTORE_FILE")
@@ -11,6 +12,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         applicationId = "com.phantomvault"
         minSdk = 26
         targetSdk = 35
@@ -48,6 +50,12 @@ android {
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
 
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+    }
 }
 
 dependencies {

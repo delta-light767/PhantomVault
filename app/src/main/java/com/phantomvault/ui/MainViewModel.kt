@@ -20,6 +20,7 @@ import com.phantomvault.authentication.AuthRepository
 import com.phantomvault.database.VaultDatabase
 import com.phantomvault.gallery.DocPreview
 import com.phantomvault.gallery.ThumbnailLoader
+import com.phantomvault.security.BrowserCache
 import com.phantomvault.security.SessionManager
 import com.phantomvault.security.TempFiles
 import com.phantomvault.settings.AppSettings
@@ -34,11 +35,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-const val TAB_HOME = 0
-const val TAB_FILES = 1
-const val TAB_GALLERY = 2
-const val TAB_APPS = 3
-const val TAB_SETTINGS = 4
+const val TAB_CODING_PLUS = 0
+const val TAB_HOME = 1
+const val TAB_FILES = 2
+const val TAB_GALLERY = 3
+const val TAB_APPS = 4
+const val TAB_BROWSER = 5
+const val TAB_SETTINGS = 6
 
 sealed class ViewerContent(val file: VaultFile) {
     class Image(file: VaultFile, val bitmap: ImageBitmap) : ViewerContent(file)
@@ -69,7 +72,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var folders by mutableStateOf<List<VaultFolder>>(emptyList())
     var storage by mutableStateOf(StorageInfo())
 
-    var tab by mutableIntStateOf(TAB_HOME)
+    var tab by mutableIntStateOf(TAB_CODING_PLUS)
     var currentFolder by mutableStateOf<String?>(null)
     var query by mutableStateOf("")
     var sort by mutableStateOf(SortMode.NAME)
@@ -120,7 +123,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewer = null
         viewerTemp?.delete(); viewerTemp = null
         installPrompt?.temp?.delete(); installPrompt = null
-        currentFolder = null; query = ""; tab = TAB_HOME
+        currentFolder = null; query = ""; tab = TAB_CODING_PLUS
         pendingBackupPassword?.fill('\u0000'); pendingBackupPassword = null
         pendingExportId = null; restoreUri = null; showChangeGesture = false
     }
@@ -158,8 +161,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearTemp() {
         val before = TempFiles.size(ctx)
         TempFiles.clear(ctx)
+        BrowserCache.clear(ctx)
         refreshStorage()
-        toast("Temporary files cleared (${formatSize(before)}).")
+        toast("Temporary files and browser cache cleared (${formatSize(before)}).")
     }
 
     // ---- import / file operations ----
