@@ -60,3 +60,7 @@ Never commit the keystore.
 * Keystore keys are not bound to biometrics cryptographically; the biometric check is an app-level gate (always the system prompt).
 * Uninstalling the app or clearing its data deletes the vault. Make a backup first.
 * Large videos are decrypted to a private temporary file before playback.
+
+## CODING PLUS workspace (Phase 3)
+
+The Phase 3 branch adds a CODING PLUS editor with an embedded Python 3.11 runtime and an output console. The locked workspace automatically invokes Android's official biometric prompt and then checks the already-enrolled gesture verifier. No visible vault-opening button is displayed. The biometric prompt is OS-controlled and is not a continuous or silent sensor scan. Python code runs in the app process and is not a hardened sandbox; run only code you trust. Encrypted project persistence and the private browser are not included in this phase yet.
