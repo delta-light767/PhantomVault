@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 
 /** Explicitly user-started biometric verification, followed by the vault's existing gesture sequence. */
 @Composable
-fun VaultAccessScreen(vm: MainViewModel, onCancel: () -> Unit) {
+fun VaultAccessScreen(vm: MainViewModel, onCancel: () -> Unit, onUnlocked: () -> Unit) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
@@ -97,6 +97,7 @@ fun VaultAccessScreen(vm: MainViewModel, onCancel: () -> Unit) {
                             is AuthResult.Success -> {
                                 error = null
                                 SessionManager.unlock()
+                                onUnlocked()
                             }
                             is AuthResult.Wrong -> {
                                 error = "Incorrect gesture. ${result.attemptsLeft} attempt(s) left."
