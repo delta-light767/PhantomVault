@@ -112,6 +112,7 @@ private fun UnlockedHost(vm: MainViewModel, actions: UiActions) {
         "FILES" to Icons.Filled.Folder,
         "GALLERY" to Icons.Filled.PhotoLibrary,
         "APP MANAGER" to Icons.Filled.Apps,
+        "BROWSER" to Icons.Filled.Language,
         "SETTINGS" to Icons.Filled.Settings
     )
 
@@ -169,6 +170,7 @@ private fun UnlockedHost(vm: MainViewModel, actions: UiActions) {
                 TAB_FILES -> FilesScreen(vm, actions)
                 TAB_GALLERY -> GalleryScreen(vm, actions)
                 TAB_APPS -> AppManagerScreen(vm, actions)
+                TAB_BROWSER -> BrowserScreen()
                 else -> SettingsScreen(vm, actions)
             }
         }
