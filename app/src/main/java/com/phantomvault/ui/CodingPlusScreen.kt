@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 
 /** Full editor and interactive Python console. Python runs off the UI thread. */
 @Composable
-fun CodingPlusScreen(onFingerprintTap: () -> Unit) {
+fun CodingPlusScreen(onFingerprintTap: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var source by remember { mutableStateOf("# CODING PLUS\n# Python workspace\n\nprint(\"Hello, world!\")") }
