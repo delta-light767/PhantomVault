@@ -34,8 +34,7 @@ import kotlinx.coroutines.launch
 /** Raw touch surface. Emits symbolic tokens (see GestureTokenizer); coordinates are never kept. */
 @Composable
 fun GesturePad(modifier: Modifier = Modifier, resetKey: Int, onTokens: (List<String>) -> Unit) {
-    val density = LocalDensity.current
-    val tokenizer = remember(resetKey) { GestureTokenizer(with(density) { 56.dp.toPx() }) }
+    val tokenizer = remember { GestureTokenizer() }
     val latest by rememberUpdatedState(onTokens)
     var trail by remember { mutableStateOf<List<Offset>>(emptyList()) }
     var touching by remember { mutableStateOf(false) }
@@ -127,11 +126,12 @@ fun GestureCapture(
         Spacer(Modifier.height(12.dp))
         GesturePad(Modifier.weight(1f).fillMaxWidth(), resetKey) { tokens = tokens + it }
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.height(14.dp), horizontalArrangement = Arrangement.Center) {
-            repeat(tokens.size.coerceAtMost(30)) {
-                Box(Modifier.padding(horizontal = 3.dp).size(8.dp).clip(CircleShape).background(Cyan))
-            }
-        }
+        Text(
+            text = if (tokens.isEmpty()) "CODE: —" else "CODE: " + tokens.joinToString(""),
+            color = Cyan,
+            style = MaterialTheme.typography.titleMedium,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+        )
         if (error != null) Text(error, color = Danger, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { tokens = emptyList(); resetKey++ }, modifier = Modifier.weight(1f)) { Text("Clear") }
@@ -187,7 +187,7 @@ fun SetupScreen(vm: MainViewModel) {
 
         1 -> GestureCapture(
             title = "Create your gesture",
-            hint = "Combine lines, taps, fast taps, long presses and pauses. Example: line → tap → fast tap → line → pause → line. Minimum ${AuthRepository.MIN_STEPS} steps.",
+            hint = "Tap anywhere for 0; press and hold anywhere for 1. Position, direction, screen orientation and drawing path do not matter. Example: tap → hold → hold → tap = 0110. Use at least ${AuthRepository.MIN_STEPS} presses.",
             submitLabel = "Continue", busy = false, error = error, clearSignal = clear,
             onSubmit = { t ->
                 val problem = vm.auth.validateGesture(t)
