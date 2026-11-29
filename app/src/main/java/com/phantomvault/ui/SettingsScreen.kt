@@ -272,6 +272,8 @@ fun SettingsScreen(vm: MainViewModel, actions: UiActions) {
             }
         }
 
+        item { SoundRestoreCard() }
+
         item { LauncherBrandingCard() }
 
         // ABOUT
