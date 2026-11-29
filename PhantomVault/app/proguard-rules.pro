@@ -1,0 +1,3 @@
+-keep class com.phantomvault.database.** { *; }
+-keep class com.phantomvault.appmanager.InstallResultReceiver { *; }
+-dontwarn javax.annotation.**
