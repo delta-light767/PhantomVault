@@ -94,3 +94,247 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (unlocked) {
                     combine(repo.files, repo.folders) { f, d -> f to d }.collect { (f, d) ->
                         files = f
+                        folders = d
+                        refreshStorage()
+                    }
+                } else {
+                    resetSensitiveState()
+                }
+            }
+        }
+        viewModelScope.launch {
+            InstallEvents.flow.collect { e ->
+                installedRefresh++
+                when (e) {
+                    is InstallEvent.Success -> toast("Installation finished${e.packageName?.let { " ($it)" } ?: ""}.")
+                    is InstallEvent.Cancelled -> toast("Installation cancelled. Temporary files were removed.")
+                    is InstallEvent.Failed -> toast("Installation failed: ${e.reason}")
+                }
+            }
+        }
+    }
+
+    private fun resetSensitiveState() {
+        files = emptyList(); folders = emptyList()
+        thumbs.clear(); repo.clearCache()
+        viewer = null
+        viewerTemp?.delete(); viewerTemp = null
+        installPrompt?.temp?.delete(); installPrompt = null
+        currentFolder = null; query = ""; tab = TAB_HOME
+        pendingBackupPassword?.fill('\u0000'); pendingBackupPassword = null
+        pendingExportId = null; restoreUri = null; showChangeGesture = false
+    }
+
+    private inline fun launchOp(busyText: String?, crossinline block: suspend () -> Unit) {
+        viewModelScope.launch {
+            if (busyText != null) busy = busyText
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                toast(e.userMessage())
+            } catch (e: OutOfMemoryError) {
+                toast(e.userMessage())
+            } finally {
+                if (busyText != null) busy = null
+            }
+        }
+    }
+
+    fun refreshStorage() {
+        viewModelScope.launch {
+            storage = withContext(Dispatchers.IO) {
+                StorageInfo(repo.vaultBytes(), ctx.filesDir.usableSpace, ctx.filesDir.totalSpace, TempFiles.size(ctx))
+            }
+        }
+    }
+
+    // ---- settings ----
+    fun setAutoLock(ms: Long) { settings.autoLockMs = ms; autoLockMs = ms }
+    fun updateDeleteOriginals(v: Boolean) { settings.deleteOriginals = v; deleteOriginals = v }
+    fun setBiometric(v: Boolean) { auth.biometricEnabled = v; biometricEnabled = v }
+
+    fun clearTemp() {
+        val before = TempFiles.size(ctx)
+        TempFiles.clear(ctx)
+        refreshStorage()
+        toast("Temporary files cleared (${formatSize(before)}).")
+    }
+
+    // ---- import / file operations ----
+    fun importUris(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val target = if (tab == TAB_FILES) currentFolder else null
+        launchOp("Encrypting…") {
+            var ok = 0
+            var removed = 0
+            val errors = mutableListOf<String>()
+            uris.forEachIndexed { i, u ->
+                busy = "Encrypting file ${i + 1} of ${uris.size}…"
+                try {
+                    val r = repo.import(u, target, deleteOriginals)
+                    ok++
+                    if (r.originalDeleted == true) removed++
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    errors += e.userMessage()
+                }
+            }
+            val sb = StringBuilder()
+            if (ok > 0) sb.append("Encrypted $ok file(s).")
+            if (deleteOriginals && ok > 0) sb.append(" Originals removed: $removed.")
+            if (errors.isNotEmpty()) sb.append(" ").append(errors.first())
+            toast(sb.toString().trim())
+        }
+    }
+
+    fun createFolder(name: String) = launchOp(null) { repo.createFolder(name, currentFolder) }
+    fun renameFile(f: VaultFile, name: String) = launchOp(null) { repo.renameFile(f.id, name) }
+    fun renameFolder(f: VaultFolder, name: String) = launchOp(null) { repo.renameFolder(f.id, name) }
+    fun moveFile(f: VaultFile, folderId: String?) = launchOp(null) { repo.moveFile(f.id, folderId) }
+    fun deleteFile(f: VaultFile) = launchOp("Deleting…") { repo.deleteFile(f.id); toast("Deleted ${f.name}.") }
+    fun deleteFolder(f: VaultFolder) = launchOp("Deleting…") {
+        repo.deleteFolderTree(f.id)
+        if (currentFolder == f.id) currentFolder = f.parentId
+    }
+
+    fun folderPath(id: String?): String {
+        if (id == null) return "Vault"
+        val parts = mutableListOf<String>()
+        var cur: String? = id
+        var guard = 0
+        while (cur != null && guard++ < 32) {
+            val f = folders.firstOrNull { it.id == cur } ?: break
+            parts.add(0, f.name)
+            cur = f.parentId
+        }
+        return "Vault / " + parts.joinToString(" / ")
+    }
+
+    fun finishExportFile(uri: Uri?) {
+        val id = pendingExportId
+        pendingExportId = null
+        if (uri == null || id == null) return
+        launchOp("Decrypting and exporting…") {
+            repo.exportTo(id, uri)
+            toast("Exported. That copy is stored unencrypted at the location you chose.")
+        }
+    }
+
+    // ---- viewer ----
+    fun open(f: VaultFile) {
+        if (f.kind == FileKind.APK) {
+            tab = TAB_APPS
+            prepareInstall(f)
+            return
+        }
+        launchOp("Decrypting…") {
+            val ext = f.name.substringAfterLast('.', "bin")
+            when (f.kind) {
+                FileKind.PHOTO -> {
+                    val bmp = withContext(Dispatchers.IO) { repo.decodeBitmap(f.id, 2400) }
+                        ?: throw VaultException("This image cannot be previewed. Use Export to open it elsewhere.")
+                    viewer = ViewerContent.Image(f, bmp.asImageBitmap())
+                }
+                FileKind.VIDEO, FileKind.AUDIO, FileKind.PDF -> {
+                    val tmp = repo.decryptToTemp(f.id, ".$ext")
+                    viewerTemp = tmp
+                    viewer = when (f.kind) {
+                        FileKind.VIDEO -> ViewerContent.Video(f, tmp.absolutePath)
+                        FileKind.AUDIO -> ViewerContent.Audio(f, tmp.absolutePath)
+                        else -> ViewerContent.Pdf(f, tmp.absolutePath)
+                    }
+                }
+                FileKind.TEXT -> {
+                    val t = withContext(Dispatchers.IO) { repo.openStream(f.id).use { DocPreview.readText(it) } }
+                    viewer = ViewerContent.Text(f, t, false)
+                }
+                FileKind.DOCX -> {
+                    val t = withContext(Dispatchers.IO) { repo.openStream(f.id).use { DocPreview.docxText(it) } }
+                    viewer = ViewerContent.Text(f, t.ifBlank { "(This document has no text content.)" }, true)
+                }
+                else -> toast("No built-in preview for this file type. Use Export to open it elsewhere.")
+            }
+        }
+    }
+
+    fun closeViewer() {
+        viewer = null
+        viewerTemp?.delete()
+        viewerTemp = null
+    }
+
+    // ---- APK manager ----
+    fun prepareInstall(f: VaultFile) {
+        launchOp("Decrypting and validating APK…") {
+            val tmp = repo.decryptToTemp(f.id, ".apk")
+            val v = try {
+                withContext(Dispatchers.Default) { ApkManager.validate(ctx, tmp, f.meta) }
+            } catch (e: Throwable) {
+                tmp.delete(); throw e
+            }
+            installPrompt = InstallPrompt(f, tmp, v)
+        }
+    }
+
+    fun cancelInstall() {
+        installPrompt?.temp?.delete()
+        installPrompt = null
+    }
+
+    fun confirmInstall(onNeedPermission: () -> Unit) {
+        val p = installPrompt ?: return
+        val meta = p.validation.meta
+        if (!p.validation.ok || meta == null) return
+        if (!ApkInstaller.canInstall(ctx)) {
+            toast("Allow Phantom Vault to install apps in the next screen, then tap Install again.")
+            onNeedPermission()
+            return
+        }
+        viewModelScope.launch {
+            busy = "Starting Android installer…"
+            try {
+                SessionManager.beginExternalUi()
+                withContext(Dispatchers.IO) { ApkInstaller.startInstall(ctx, p.temp, meta.packageName) }
+            } catch (e: Exception) {
+                toast("Could not start the installer: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                p.temp.delete()
+                installPrompt = null
+                busy = null
+            }
+        }
+    }
+
+    // ---- backup ----
+    fun finishExportBackup(uri: Uri?) {
+        val pw = pendingBackupPassword
+        pendingBackupPassword = null
+        if (uri == null || pw == null) { pw?.fill('\u0000'); return }
+        launchOp("Creating encrypted backup…") {
+            try {
+                val n = backup.export(uri, pw)
+                toast("Backup created with $n file(s). Keep the backup password safe — it cannot be recovered.")
+            } finally {
+                pw.fill('\u0000')
+            }
+        }
+    }
+
+    fun beginRestore(uri: Uri?) { restoreUri = uri }
+
+    fun restore(pw: CharArray) {
+        val uri = restoreUri ?: return
+        restoreUri = null
+        launchOp("Restoring backup…") {
+            try {
+                val r = backup.restore(uri, pw)
+                toast("Restored ${r.restored} file(s); ${r.skipped} already present.")
+            } finally {
+                pw.fill('\u0000')
+            }
+        }
+    }
+}
