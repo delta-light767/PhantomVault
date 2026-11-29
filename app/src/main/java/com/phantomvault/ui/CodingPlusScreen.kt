@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.phantomvault.python.PythonRuntime
 import kotlinx.coroutines.launch
+import java.io.File
 
 /** Full editor and interactive Python console. Python runs off the UI thread. */
 @Composable
@@ -31,6 +32,10 @@ fun CodingPlusScreen(onFingerprintTap: () -> Unit = {}) {
     var fileName by remember { mutableStateOf("main.py") }
     var output by remember { mutableStateOf("Console ready. Press Run to execute your script.") }
     var running by remember { mutableStateOf(false) }
+    var savedFiles by remember { mutableStateOf<List<String>>(emptyList()) }
+    var showFiles by remember { mutableStateOf(false) }
+    val workspace = remember(context) { File(context.filesDir, "coding_plus").apply { mkdirs() } }
+    fun refreshSavedFiles() { savedFiles = workspace.listFiles()?.filter { it.isFile && it.extension == "py" }?.map { it.name }?.sorted() ?: emptyList() }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -110,10 +115,21 @@ fun CodingPlusScreen(onFingerprintTap: () -> Unit = {}) {
                         Spacer(Modifier.width(6.dp))
                         Text(if (running) "RUNNING…" else "RUN")
                     }
-                    OutlinedButton(onClick = { source = ""; output = "Editor cleared." }, enabled = !running) {
-                        Icon(Icons.Filled.DeleteSweep, null)
-                        Spacer(Modifier.width(5.dp))
-                        Text("CLEAR")
+                    OutlinedButton(onClick = {
+                        runCatching {
+                            val safeName = (fileName.ifBlank { "main.py" }).let { if (it.endsWith(".py", true)) it else "$it.py" }
+                            File(workspace, safeName).writeText(source)
+                            fileName = safeName
+                            refreshSavedFiles()
+                            output = "Saved $safeName in CODING PLUS workspace."
+                        }.onFailure { output = "Save failed: ${it.message}" }
+                    }, enabled = !running, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.Save, null)
+                        Text("SAVE")
+                    }
+                    OutlinedButton(onClick = { refreshSavedFiles(); showFiles = true }, enabled = !running) {
+                        Icon(Icons.Filled.FolderOpen, null)
+                        Text("OPEN")
                     }
                 }
             }
@@ -139,6 +155,29 @@ fun CodingPlusScreen(onFingerprintTap: () -> Unit = {}) {
                 color = TextMuted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 12.dp)
             )
         }
+    }
+
+    if (showFiles) {
+        AlertDialog(
+            onDismissRequest = { showFiles = false },
+            title = { Text("Open Python file") },
+            text = {
+                Column {
+                    if (savedFiles.isEmpty()) Text("No saved scripts yet.")
+                    savedFiles.forEach { name ->
+                        TextButton(onClick = {
+                            runCatching {
+                                source = File(workspace, name).readText()
+                                fileName = name
+                                output = "Opened $name."
+                            }.onFailure { output = "Open failed: ${it.message}" }
+                            showFiles = false
+                        }) { Text(name) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showFiles = false }) { Text("Close") } }
+        )
     }
 }
 
