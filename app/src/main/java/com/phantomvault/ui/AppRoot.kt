@@ -46,7 +46,6 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
     val ctx = LocalContext.current
     val unlocked by SessionManager.unlocked.collectAsStateWithLifecycle()
     val snack = remember { SnackbarHostState() }
-    var vaultEntryRequested by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.messages.collect { snack.showSnackbar(it) } }
     LaunchedEffect(unlocked, vm.autoLockMs) {
@@ -120,8 +119,8 @@ private fun UnlockedHost(vm: MainViewModel, actions: UiActions) {
         return
     }
 
-    BackHandler(enabled = vm.tab != TAB_HOME && !(vm.tab == TAB_FILES && (vm.currentFolder != null || vm.query.isNotEmpty()))) {
-        vm.tab = TAB_HOME
+    BackHandler(enabled = vm.tab != TAB_CODING_PLUS && !(vm.tab == TAB_FILES && (vm.currentFolder != null || vm.query.isNotEmpty()))) {
+        vm.tab = TAB_CODING_PLUS
     }
 
     Scaffold(
