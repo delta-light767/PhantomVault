@@ -30,6 +30,7 @@ object SessionManager {
         externalUiPending = false
         backgroundedAt = 0L
         TempFiles.clear(context)
+        BrowserCache.clear(context)
         runCatching { SoundProfile.restore(context) }
     }
 
@@ -68,4 +69,17 @@ object TempFiles {
     }
 
     fun size(ctx: Context): Long = dir(ctx).listFiles()?.sumOf { it.length() } ?: 0L
+}
+
+
+/** Clears WebView's cached page resources without deleting saved downloads or sign-in cookies. */
+object BrowserCache {
+    fun clear(context: Context) {
+        runCatching {
+            android.webkit.WebView(context).apply {
+                clearCache(true)
+                destroy()
+            }
+        }
+    }
 }
