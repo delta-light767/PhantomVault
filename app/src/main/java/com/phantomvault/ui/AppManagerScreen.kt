@@ -52,11 +52,12 @@ private fun VaultApks(vm: MainViewModel, actions: UiActions) {
     LazyColumn(
         Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        item { PrivateSpaceSetupCard() }
         item {
             GlassCard {
                 Text(
                     "Imported APKs remain encrypted inside this vault and do not appear in Android's Installed apps list. " +
-                        "Android cannot run an arbitrary APK inside this app; choosing Install on Android installs it as a normal device app after system confirmation.",
+                        "The Android private-profile setup above creates a separate work profile. The current APK install action below installs into the normal phone profile; it does not silently place APKs in the work profile.",
                     color = TextMuted, style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(10.dp))
@@ -89,7 +90,7 @@ private fun VaultApks(vm: MainViewModel, actions: UiActions) {
         }
     }
     deleting?.let { f ->
-        ConfirmDialog("Delete APK?", "\"${f.name}\" will be removed from the vault.", "Delete", { deleting = null }) {
+        ConfirmDialog("Delete APK?", "\" ${f.name}\" will be removed from the vault.", "Delete", { deleting = null }) {
             vm.deleteFile(f); deleting = null
         }
     }
