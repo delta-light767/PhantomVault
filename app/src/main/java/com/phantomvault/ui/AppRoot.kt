@@ -53,7 +53,7 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
     LaunchedEffect(unlocked) {
         if (unlocked) {
             vaultAuthenticationRequested = false
-            if (SoundProfile.isEnabled(ctx)) SoundProfile.saveCurrent(ctx)
+            SoundProfile.enterVault(ctx)
         }
     }
     LaunchedEffect(unlocked, vm.autoLockMs) {
