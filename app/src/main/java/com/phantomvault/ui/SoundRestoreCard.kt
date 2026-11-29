@@ -24,8 +24,8 @@ fun SoundRestoreCard() {
             Icon(Icons.Filled.VolumeUp, null, tint = Cyan)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("Restore saved media volume on lock", color = TextPrimary)
-                Text("Affects media playback volume only—not ringtone, alarm or notification volume.", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                Text("Restore media volume when vault locks", color = TextPrimary)
+                Text("Captures the current media level at each vault unlock, then restores it on lock. Media only—not ringtone, alarm or notifications.", color = TextMuted, style = MaterialTheme.typography.bodySmall)
             }
             Switch(checked = enabled, onCheckedChange = {
                 if (it && !hasSaved) {
@@ -42,7 +42,7 @@ fun SoundRestoreCard() {
             hasSaved = true
         }) { Text("Save current media volume (" + audio.getStreamVolume(AudioManager.STREAM_MUSIC) + "/" + audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) + ")") }
         Text(
-            if (hasSaved) "A media-volume profile is saved. It is restored when you lock the vault if the switch is enabled."
+            if (hasSaved) "The media level is captured at unlock and restored on lock while this switch is enabled."
             else "No media-volume profile saved yet.",
             color = TextMuted, style = MaterialTheme.typography.bodySmall
         )
