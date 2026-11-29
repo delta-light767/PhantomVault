@@ -39,7 +39,7 @@ const val TAB_HOME = 1
 const val TAB_FILES = 2
 const val TAB_GALLERY = 3
 const val TAB_APPS = 4
-const val TAB_SETTINGS = 5
+const val TAB_BROWSER = 5\nconst val TAB_SETTINGS = 6
 
 sealed class ViewerContent(val file: VaultFile) {
     class Image(file: VaultFile, val bitmap: ImageBitmap) : ViewerContent(file)
