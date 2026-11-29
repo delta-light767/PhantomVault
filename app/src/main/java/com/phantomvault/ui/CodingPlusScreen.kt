@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 
 /** Full editor and interactive Python console. Python runs off the UI thread. */
 @Composable
-fun CodingPlusScreen() {
+fun CodingPlusScreen(onFingerprintTap: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var source by remember { mutableStateOf("# CODING PLUS\n# Python workspace\n\nprint(\"Hello, world!\")") }
@@ -50,6 +50,10 @@ fun CodingPlusScreen() {
                 Icon(Icons.Filled.Circle, null, tint = if (running) Color(0xFFFFB74D) else Good, modifier = Modifier.size(8.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (running) "RUNNING" else "READY", color = if (running) Color(0xFFFFB74D) else Good, fontSize = 10.sp)
+                Spacer(Modifier.width(6.dp))
+                IconButton(onClick = onFingerprintTap) {
+                    Icon(Icons.Filled.Fingerprint, contentDescription = "Open vault authentication", tint = Cyan, modifier = Modifier.size(27.dp))
+                }
             }
         }
     ) { padding ->
