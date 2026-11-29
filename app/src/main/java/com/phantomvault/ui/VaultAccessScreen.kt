@@ -35,7 +35,7 @@ fun VaultAccessScreen(
     BackHandler { onCancel() }
 
     LaunchedEffect(Unit) {
-        if (!BiometricHelper.isAvailable(context)) {
+        if (!vm.biometricEnabled || !BiometricHelper.isAvailable(context)) {
             fallbackRequired = true
         } else {
             BiometricHelper.promptForVaultEntry(activity, "Fingerprint verification", "Touch your enrolled biometric sensor") { result ->
