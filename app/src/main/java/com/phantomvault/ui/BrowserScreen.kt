@@ -30,7 +30,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import java.net.URLDecoder
 
 @Composable
-fun BrowserScreen() {
+fun BrowserScreen(actions: UiActions) {
     val context = LocalContext.current
     var address by remember { mutableStateOf("https://www.google.com") }
     var displayedUrl by remember { mutableStateOf(address) }
@@ -71,6 +71,7 @@ fun BrowserScreen() {
             IconButton(onClick = { webView?.takeIf { it.canGoBack() }?.goBack() }) { Icon(Icons.Filled.ArrowBack, "Back", tint = Cyan) }
             IconButton(onClick = { webView?.takeIf { it.canGoForward() }?.goForward() }) { Icon(Icons.Filled.ArrowForward, "Forward", tint = Cyan) }
             IconButton(onClick = { webView?.reload() }) { Icon(Icons.Filled.Refresh, "Reload", tint = Cyan) }
+            IconButton(onClick = { actions.importFiles(arrayOf("application/vnd.android.package-archive")) }) { Icon(Icons.Filled.Android, "Import downloaded APK", tint = Cyan) }
             IconButton(onClick = {
                 runCatching { context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) }
                     .onFailure { downloadMessage = "Open the Android Downloads app to manage completed downloads." }
