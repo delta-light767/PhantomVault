@@ -4,6 +4,7 @@ package com.phantomvault.ui
 
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.webkit.DownloadListener
@@ -70,6 +71,10 @@ fun BrowserScreen() {
             IconButton(onClick = { webView?.takeIf { it.canGoBack() }?.goBack() }) { Icon(Icons.Filled.ArrowBack, "Back", tint = Cyan) }
             IconButton(onClick = { webView?.takeIf { it.canGoForward() }?.goForward() }) { Icon(Icons.Filled.ArrowForward, "Forward", tint = Cyan) }
             IconButton(onClick = { webView?.reload() }) { Icon(Icons.Filled.Refresh, "Reload", tint = Cyan) }
+            IconButton(onClick = {
+                runCatching { context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)) }
+                    .onFailure { downloadMessage = "Open the Android Downloads app to manage completed downloads." }
+            }) { Icon(Icons.Filled.Download, "Downloads", tint = Cyan) }
             Text(if (loading) "Loading…" else pageTitle, color = TextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
         }
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
@@ -110,6 +115,8 @@ fun BrowserScreen() {
                                 .setAllowedOverRoaming(false)
                                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
                             if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
+                            android.webkit.CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
+                            webView?.url?.let { request.addRequestHeader("Referer", it) }
                             val manager = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
                             manager.enqueue(request)
                             downloadMessage = "Download started: $filename (check Android Downloads)."
