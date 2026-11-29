@@ -86,7 +86,10 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
     CyberBackground {
         when {
             !vm.setUp -> SetupScreen(vm)
-            !unlocked -> Box(Modifier.fillMaxSize()) {\n                CodingPlusScreen()\n                VaultAccessScreen(vm, onCancel = { }, onUnlocked = { })\n            }
+            !unlocked -> Box(Modifier.fillMaxSize()) {
+                CodingPlusScreen()
+                VaultAccessScreen(vm, onCancel = { }, onUnlocked = { })
+            }
             else -> UnlockedHost(vm, actions)
         }
         SnackbarHost(
@@ -101,7 +104,8 @@ fun AppRoot(vm: MainViewModel = viewModel()) {
 private fun UnlockedHost(vm: MainViewModel, actions: UiActions) {
     val ctx = LocalContext.current
     val tabs = listOf(
-        "CODING+" to Icons.Filled.Code,\n        "HOME" to Icons.Filled.Home,
+        "CODING+" to Icons.Filled.Code,
+        "HOME" to Icons.Filled.Home,
         "FILES" to Icons.Filled.Folder,
         "GALLERY" to Icons.Filled.PhotoLibrary,
         "APP MANAGER" to Icons.Filled.Apps,
@@ -157,7 +161,8 @@ private fun UnlockedHost(vm: MainViewModel, actions: UiActions) {
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (vm.tab) {
-                TAB_HOME -> CodingPlusScreen()\n                TAB_FILES -> FilesScreen(vm, actions)
+                TAB_CODING_PLUS -> CodingPlusScreen()
+                TAB_HOME -> HomeScreen(vm, actions)
                 TAB_FILES -> FilesScreen(vm, actions)
                 TAB_GALLERY -> GalleryScreen(vm, actions)
                 TAB_APPS -> AppManagerScreen(vm, actions)
