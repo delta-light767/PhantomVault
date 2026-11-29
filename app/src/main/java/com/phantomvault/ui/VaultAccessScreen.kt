@@ -24,6 +24,8 @@ fun VaultAccessScreen(
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
     var biometricPassed by remember { mutableStateOf(false) }
+    var fallbackRequired by remember { mutableStateOf(false) }
+    var fallbackPassphrase by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var clearSignal by remember { mutableIntStateOf(0) }
@@ -33,8 +35,7 @@ fun VaultAccessScreen(
 
     LaunchedEffect(Unit) {
         if (!BiometricHelper.isAvailable(context)) {
-            error = "No supported strong biometric is enrolled. Set one up in Android Settings."
-            onCancel()
+            fallbackRequired = true
         } else {
             BiometricHelper.promptForVaultEntry(activity, "Fingerprint verification", "Touch your enrolled biometric sensor") { result ->
                 when (result) {
@@ -42,7 +43,7 @@ fun VaultAccessScreen(
                         biometricPassed = true
                         error = null
                     }
-                    is BioResult.UseBackup -> onCancel()
+                    is BioResult.UseBackup -> fallbackRequired = true
                     is BioResult.Error -> {
                         error = result.message
                         onCancel()
@@ -95,8 +96,35 @@ fun VaultAccessScreen(
                 }
             }
         )
+    } else if (fallbackRequired) {
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("Backup authentication", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+            Text("Fingerprint authentication is unavailable. Enter your backup passphrase to continue to the pattern page.", color = TextMuted)
+            Spacer(Modifier.height(16.dp))
+            PasswordField(fallbackPassphrase, { fallbackPassphrase = it }, "Backup passphrase")
+            error?.let { Text(it, color = Danger, modifier = Modifier.padding(top = 8.dp)) }
+            Spacer(Modifier.height(12.dp))
+            Button(
+                enabled = fallbackPassphrase.isNotBlank() && !busy && lockMs <= 0,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        when (val result = vm.auth.verifyPassphrase(fallbackPassphrase)) {
+                            is AuthResult.Success -> { fallbackPassphrase = ""; error = null; biometricPassed = true }
+                            is AuthResult.Wrong -> error = "Incorrect passphrase."
+                            is AuthResult.Locked -> { lockMs = result.remainingMs; error = "Too many attempts. Please wait." }
+                        }
+                        busy = false
+                    }
+                }
+            ) { Text(if (busy) "Checking…" else "Continue") }
+            TextButton(onClick = onCancel) { Text("Back to CODING PLUS") }
+        }
     } else {
-        // The OS biometric prompt is the only biometric UI. No duplicate in-app instruction page.
+        // Android's system biometric prompt is the only biometric UI.
         Box(Modifier.fillMaxSize())
     }
 }
